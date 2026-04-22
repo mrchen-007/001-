@@ -1,0 +1,553 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 用户模型
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  password      String
+  name          String
+  phone         String?
+  avatar        String?
+  role          UserRole  @default(USER)
+  status        UserStatus @default(ACTIVE)
+  
+  // 关联
+  organizations OrganizationMember[]
+  ownedOrgs     Organization[]
+  projects      ProjectMember[]
+  createdProjects Project[]
+  
+  // AI请求记录
+  aiRequests    AIRequest[]
+  
+  // 订阅
+  subscriptions Subscription[]
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@map("users")
+}
+
+model Organization {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  logo        String?
+  
+  // 关联
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id])
+  members     OrganizationMember[]
+  projects    Project[]
+  
+  // 订阅
+  subscriptions Subscription[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String           @id @default(uuid())
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           OrganizationRole @default(MEMBER)
+  
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@unique([organizationId, userId])
+  @@map("organization_members")
+}
+
+// 项目模型
+model Project {
+  id              String        @id @default(uuid())
+  name            String
+  code            String        @unique
+  description     String?
+  budget          Decimal       @default(0)
+  actualCost      Decimal       @default(0)
+  status          ProjectStatus @default(ACTIVE)
+  progress        Int           @default(0)
+  startDate       DateTime
+  endDate         DateTime?
+  location        String?
+  
+  // 关联
+  organizationId  String
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdById     String
+  createdBy       User          @relation(fields: [createdById], references: [id])
+  members         ProjectMember[]
+  
+  // 业务数据
+  contracts       Contract[]
+  boqs            BOQ[]
+  changeOrders    ChangeOrder[]
+  settlements     Settlement[]
+  
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@map("projects")
+}
+
+model ProjectMember {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      ProjectRole @default(MEMBER)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, userId])
+  @@map("project_members")
+}
+
+// 合同模型
+model Contract {
+  id              String          @id @default(uuid())
+  name            String
+  code            String          @unique
+  type            ContractType
+  party           String
+  amount          Decimal
+  signDate        DateTime
+  status          ContractStatus  @default(DRAFT)
+  
+  // 文件
+  fileUrl         String?
+  fileName        String?
+  
+  // 关联
+  projectId       String
+  project         Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  // AI审核
+  reviews         ContractReview[]
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@map("contracts")
+}
+
+model ContractReview {
+  id              String   @id @default(uuid())
+  contractId      String
+  contract        Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  
+  // AI审核结果
+  riskScore       Int      @default(0)
+  riskLevel       RiskLevel @default(MEDIUM)
+  issues          Json?    // 问题列表
+  suggestions     Json?    // 建议列表
+  summary         String?  @db.Text
+  
+  // 状态
+  status          ReviewStatus @default(PENDING)
+  reviewedBy      String?  // AI或人工
+  
+  // 原始响应
+  rawResponse     String?  @db.Text
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("contract_reviews")
+}
+
+// 工程量清单模型
+model BOQ {
+  id              String      @id @default(uuid())
+  name            String
+  code            String      @unique
+  version         String      @default("1.0")
+  status          BOQStatus   @default(DRAFT)
+  
+  // 文件
+  fileUrl         String?
+  fileName        String?
+  
+  // 关联
+  projectId       String
+  project         Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  // 清单项
+  items           BOQItem[]
+  
+  // AI审核
+  reviews         BOQReview[]
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@map("boqs")
+}
+
+model BOQItem {
+  id              String   @id @default(uuid())
+  boqId           String
+  boq             BOQ      @relation(fields: [boqId], references: [id], onDelete: Cascade)
+  
+  itemNo          String
+  name            String
+  description     String?
+  unit            String
+  quantity        Decimal
+  unitPrice       Decimal?
+  amount          Decimal?
+  
+  // AI审核标记
+  isDuplicate     Boolean  @default(false)
+  isMissing       Boolean  @default(false)
+  quantityIssue   String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("boq_items")
+}
+
+model BOQReview {
+  id              String   @id @default(uuid())
+  boqId           String
+  boq             BOQ      @relation(fields: [boqId], references: [id], onDelete: Cascade)
+  
+  // AI审核结果
+  duplicateItems  Json?    // 重复项
+  missingItems    Json?    // 漏项
+  quantityIssues  Json?    // 工程量问题
+  summary         String?  @db.Text
+  
+  status          ReviewStatus @default(PENDING)
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("boq_reviews")
+}
+
+// 变更单模型
+model ChangeOrder {
+  id              String              @id @default(uuid())
+  code            String              @unique
+  title           String
+  description     String?
+  reason          String?
+  
+  // 费用
+  originalAmount  Decimal             @default(0)
+  changeAmount    Decimal             @default(0)
+  finalAmount     Decimal             @default(0)
+  
+  // 状态
+  status          ChangeOrderStatus   @default(DRAFT)
+  
+  // 关联
+  projectId       String
+  project         Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  // 文件
+  attachments     Json?
+  
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@map("change_orders")
+}
+
+// 结算模型
+model Settlement {
+  id              String              @id @default(uuid())
+  code            String              @unique
+  name            String
+  type            SettlementType
+  
+  // 金额
+  submittedAmount Decimal             @default(0)
+  reviewedAmount  Decimal             @default(0)
+  reductionAmount Decimal             @default(0)
+  reductionRate   Decimal             @default(0)
+  
+  // 状态
+  status          SettlementStatus    @default(DRAFT)
+  
+  // 文件
+  fileUrl         String?
+  fileName        String?
+  
+  // 关联
+  projectId       String
+  project         Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  
+  // AI审核
+  reviews         SettlementReview[]
+  
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@map("settlements")
+}
+
+model SettlementReview {
+  id              String   @id @default(uuid())
+  settlementId    String
+  settlement      Settlement @relation(fields: [settlementId], references: [id], onDelete: Cascade)
+  
+  // AI审核结果
+  overchargeItems Json?    // 超量项目
+  duplicateItems  Json?    // 重复项目
+  unitPriceIssues Json?    // 单价问题
+  reductionAmount Decimal  @default(0)
+  reductionRate   Decimal  @default(0)
+  summary         String?  @db.Text
+  
+  status          ReviewStatus @default(PENDING)
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("settlement_reviews")
+}
+
+// AI请求记录
+model AIRequest {
+  id              String      @id @default(uuid())
+  userId          String
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type            AIRequestType
+  requestData     Json
+  responseData    Json?
+  
+  // 用量统计
+  tokensUsed      Int         @default(0)
+  cost            Decimal     @default(0)
+  
+  // 状态
+  status          AIRequestStatus @default(PENDING)
+  errorMessage    String?
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@map("ai_requests")
+}
+
+// 订阅模型
+model Subscription {
+  id              String              @id @default(uuid())
+  
+  // 关联
+  userId          String?
+  user            User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  organizationId  String?
+  organization    Organization?       @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  
+  // 套餐
+  plan            SubscriptionPlan
+  price           Decimal
+  billingCycle    BillingCycle
+  
+  // 用量限制
+  projectLimit    Int
+  aiRequestLimit  Int
+  
+  // 时间
+  startDate       DateTime
+  endDate         DateTime?
+  
+  // 状态
+  status          SubscriptionStatus  @default(ACTIVE)
+  
+  // 支付
+  payments        Payment[]
+  
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@map("subscriptions")
+}
+
+model Payment {
+  id              String          @id @default(uuid())
+  subscriptionId  String
+  subscription    Subscription    @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  
+  amount          Decimal
+  currency        String          @default("CNY")
+  
+  // 支付方式
+  method          PaymentMethod
+  transactionId   String?
+  
+  // 状态
+  status          PaymentStatus   @default(PENDING)
+  
+  // 发票
+  invoiceUrl      String?
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@map("payments")
+}
+
+// 枚举定义
+enum UserRole {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum OrganizationRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum ProjectRole {
+  MANAGER
+  MEMBER
+  VIEWER
+}
+
+enum ProjectStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum ContractType {
+  CONSTRUCTION
+  PROCUREMENT
+  LABOR
+  DESIGN
+  SUPERVISION
+  OTHER
+}
+
+enum ContractStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  SIGNED
+}
+
+enum BOQStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ChangeOrderStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  IMPLEMENTED
+}
+
+enum SettlementType {
+  PROGRESS
+  FINAL
+  MATERIAL
+  LABOR
+  EQUIPMENT
+}
+
+enum SettlementStatus {
+  DRAFT
+  SUBMITTED
+  REVIEWING
+  APPROVED
+  REJECTED
+  PAID
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ReviewStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum AIRequestType {
+  CONTRACT_REVIEW
+  BOQ_REVIEW
+  SETTLEMENT_REVIEW
+  CHAT
+}
+
+enum AIRequestStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum SubscriptionPlan {
+  FREE
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELLED
+  EXPIRED
+  SUSPENDED
+}
+
+enum PaymentMethod {
+  ALIPAY
+  WECHAT
+  BANK_TRANSFER
+  CREDIT_CARD
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}

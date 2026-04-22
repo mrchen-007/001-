@@ -1,0 +1,65 @@
+import { useState } from 'react';
+import { motion } from 'framer-motion';
+import Sidebar from './Sidebar';
+import Header from './Header';
+import Overview from './Overview';
+import Projects from './Projects';
+import Contracts from './Contracts';
+import CostAnalysis from './CostAnalysis';
+import Suppliers from './Suppliers';
+import AIAssistant from './AIAssistant';
+
+type TabType = 'overview' | 'projects' | 'contracts' | 'cost-analysis' | 'suppliers' | 'ai-assistant';
+
+interface DashboardProps {
+  onBack: () => void;
+}
+
+export default function Dashboard({ onBack }: DashboardProps) {
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'overview':
+        return <Overview />;
+      case 'projects':
+        return <Projects />;
+      case 'contracts':
+        return <Contracts />;
+      case 'cost-analysis':
+        return <CostAnalysis />;
+      case 'suppliers':
+        return <Suppliers />;
+      case 'ai-assistant':
+        return <AIAssistant />;
+      default:
+        return <Overview />;
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0a0a0f]">
+      <Sidebar 
+        activeTab={activeTab} 
+        onTabChange={setActiveTab} 
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        onBack={onBack}
+      />
+      <div className={`transition-all duration-300 ${isSidebarCollapsed ? 'ml-16' : 'ml-64'}`}>
+        <Header />
+        <main className="p-6">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            {renderContent()}
+          </motion.div>
+        </main>
+      </div>
+    </div>
+  );
+}
