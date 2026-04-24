@@ -10,77 +10,19 @@ import {
   Filter,
   Eye,
   Download,
-  X
+  X,
+  Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-
-const contracts = [
-  {
-    id: 1,
-    name: '高新区道路改造施工合同',
-    code: 'HT-2024-001',
-    party: 'XX建设集团',
-    amount: 8600,
-    signDate: '2024-03-01',
-    status: 'approved',
-    riskScore: 85,
-    aiAnalyzed: true,
-    type: '施工合同',
-  },
-  {
-    id: 2,
-    name: '地铁3号线材料采购合同',
-    code: 'HT-2024-002',
-    party: 'XX材料有限公司',
-    amount: 3200,
-    signDate: '2024-02-15',
-    status: 'pending',
-    riskScore: 72,
-    aiAnalyzed: true,
-    type: '采购合同',
-  },
-  {
-    id: 3,
-    name: '商业综合体劳务分包合同',
-    code: 'HT-2024-003',
-    party: 'XX劳务公司',
-    amount: 4500,
-    signDate: '2024-01-20',
-    status: 'rejected',
-    riskScore: 45,
-    aiAnalyzed: true,
-    type: '劳务合同',
-  },
-  {
-    id: 4,
-    name: '住宅小区设计合同',
-    code: 'HT-2024-004',
-    party: 'XX设计院',
-    amount: 680,
-    signDate: '2024-04-01',
-    status: 'approved',
-    riskScore: 92,
-    aiAnalyzed: true,
-    type: '设计合同',
-  },
-  {
-    id: 5,
-    name: '桥梁工程监理合同',
-    code: 'HT-2024-005',
-    party: 'XX监理公司',
-    amount: 320,
-    signDate: '2024-05-01',
-    status: 'pending',
-    riskScore: 78,
-    aiAnalyzed: false,
-    type: '监理合同',
-  },
-];
+import { useContracts } from '@/hooks/useContracts';
+import type { Contract } from '@/lib/types';
 
 const statusConfig = {
-  approved: { label: '已通过', color: 'bg-green-500', icon: CheckCircle },
+  draft: { label: '草稿', color: 'bg-gray-500', icon: FileText },
   pending: { label: '审核中', color: 'bg-orange-500', icon: Clock },
+  approved: { label: '已通过', color: 'bg-green-500', icon: CheckCircle },
   rejected: { label: '已驳回', color: 'bg-red-500', icon: AlertTriangle },
 };
 
@@ -129,9 +71,10 @@ function Modal({ isOpen, onClose, children }: { isOpen: boolean; onClose: () => 
 }
 
 export default function Contracts() {
+  const { contracts, loading, deleteContract } = useContracts();
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [selectedContract, setSelectedContract] = useState<any>(null);
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [selectedContract, setSelectedContract] = useState<Contract | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const filteredContracts = contracts.filter(contract => {
@@ -147,6 +90,20 @@ export default function Contracts() {
       setIsAnalyzing(false);
     }, 2000);
   };
+
+  const handleDelete = async (id: string) => {
+    if (confirm('确定删除此合同吗？')) {
+      await deleteContract(id);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-white/60">加载中...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -165,10 +122,10 @@ export default function Contracts() {
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[
-          { label: '总合同数', value: '156', change: '+12' },
-          { label: '待审核', value: '12', change: '+3' },
-          { label: '本月通过', value: '28', change: '+8' },
-          { label: '平均风险分', value: '78', change: '+5' },
+          { label: '总合同数', value: contracts.length.toString(), change: '+12' },
+          { label: '待审核', value: contracts.filter(c => c.status === 'pending').length.toString(), change: '+3' },
+          { label: '本月通过', value: contracts.filter(c => c.status === 'approved').length.toString(), change: '+8' },
+          { label: '平均风险分', value: contracts.length > 0 ? Math.round(contracts.reduce((sum, c) => sum + (c.riskScore || 0), 0) / contracts.length).toString() : '0', change: '+5' },
         ].map((stat, index) => (
           <motion.div
             key={index}
@@ -209,6 +166,7 @@ export default function Contracts() {
             <option value="approved">已通过</option>
             <option value="pending">审核中</option>
             <option value="rejected">已驳回</option>
+            <option value="draft">草稿</option>
           </select>
         </div>
       </div>
@@ -226,7 +184,7 @@ export default function Contracts() {
         {filteredContracts.map((contract, index) => {
           const status = statusConfig[contract.status as keyof typeof statusConfig];
           const StatusIcon = status.icon;
-          const riskLevel = getRiskLevel(contract.riskScore);
+          const riskLevel = getRiskLevel(contract.riskScore || 0);
           
           return (
             <motion.div
@@ -243,18 +201,18 @@ export default function Contracts() {
                   </div>
                   <div>
                     <p className="text-white font-medium">{contract.name}</p>
-                    <p className="text-white/40 text-sm">{contract.code} · {contract.party}</p>
+                    <p className="text-white/40 text-sm">{contract.code} · {contract.type}</p>
                   </div>
                 </div>
               </div>
               
               <div className="col-span-2">
                 <p className="text-white font-medium">¥{contract.amount}万</p>
-                <p className="text-white/40 text-sm">{contract.signDate}</p>
+                <p className="text-white/40 text-sm">{contract.signedDate || '未签署'}</p>
               </div>
               
               <div className="col-span-2">
-                {contract.aiAnalyzed ? (
+                {contract.riskScore !== undefined ? (
                   <div>
                     <div className="flex items-center gap-2">
                       <span className={`font-medium ${riskLevel.color}`}>{contract.riskScore}分</span>
@@ -292,11 +250,25 @@ export default function Contracts() {
                 <button className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-colors">
                   <Download className="w-4 h-4" />
                 </button>
+                <button
+                  onClick={() => handleDelete(contract.id)}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-red-500/20 text-white/60 hover:text-red-400 transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
             </motion.div>
           );
         })}
       </div>
+
+      {filteredContracts.length === 0 && !loading && (
+        <div className="text-center py-16">
+          <FileText className="w-16 h-16 mx-auto text-white/20 mb-4" />
+          <p className="text-white/60 text-lg">暂无合同数据</p>
+          <p className="text-white/40 text-sm mt-2">点击"上传合同"添加</p>
+        </div>
+      )}
 
       {/* Contract Detail Modal */}
       <AnimatePresence>
@@ -323,11 +295,19 @@ export default function Contracts() {
                   </div>
                   <div className="bg-white/5 rounded-lg p-4">
                     <p className="text-white/40 text-sm">签约日期</p>
-                    <p className="text-xl font-bold text-white">{selectedContract.signDate}</p>
+                    <p className="text-xl font-bold text-white">{selectedContract.signedDate || '未签署'}</p>
+                  </div>
+                  <div className="bg-white/5 rounded-lg p-4">
+                    <p className="text-white/40 text-sm">合同类型</p>
+                    <p className="text-xl font-bold text-white">{selectedContract.type}</p>
+                  </div>
+                  <div className="bg-white/5 rounded-lg p-4">
+                    <p className="text-white/40 text-sm">关联项目</p>
+                    <p className="text-xl font-bold text-white">{selectedContract.projectId || '未关联'}</p>
                   </div>
                 </div>
 
-                {selectedContract.aiAnalyzed && (
+                {selectedContract.riskScore !== undefined && (
                   <div className="bg-white/5 rounded-lg p-4">
                     <div className="flex items-center justify-between mb-3">
                       <h4 className="text-white font-medium">AI风险分析</h4>

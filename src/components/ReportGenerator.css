@@ -1,0 +1,11 @@
+.report-generator {
+  margin-top: 20px;
+  padding: 20px;
+  background: #fff;
+  border-radius: 4px;
+}
+
+.report-generator h3 {
+  margin: 24px 0 16px 0;
+  color: #1890ff;
+}

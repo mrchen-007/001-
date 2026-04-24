@@ -1,0 +1,16 @@
+.quantity-list {
+  padding: 20px;
+  background: #fff;
+  border-radius: 4px;
+}
+
+.add-item-form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.add-item-form .ant-input,
+.add-item-form .ant-input-number {
+  width: 150px;
+}

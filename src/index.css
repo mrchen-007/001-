@@ -1,0 +1,10 @@
+.app-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+h1 {
+  color: #1890ff;
+  margin-bottom: 24px;
+}

@@ -1,405 +1,259 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { 
-  Plus, 
-  Search, 
-  Filter, 
-  MoreHorizontal, 
-  TrendingUp, 
-  TrendingDown,
+  Building2, 
   Calendar,
-  Users,
-  X
+  FileText,
+  Download,
+  ChevronDown,
+  ChevronUp,
+  Trash2,
+  Edit,
+  MapPin,
+  Ruler
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-
-const projects = [
-  {
-    id: 1,
-    name: '高新区道路改造工程',
-    code: 'XM-2024-001',
-    budget: 8600,
-    actual: 6700,
-    status: 'normal',
-    progress: 78,
-    manager: '张三',
-    startDate: '2024-03-01',
-    endDate: '2024-12-31',
-    team: 12,
-  },
-  {
-    id: 2,
-    name: '地铁3号线延伸段',
-    code: 'XM-2024-002',
-    budget: 25000,
-    actual: 22800,
-    status: 'warning',
-    progress: 65,
-    manager: '李四',
-    startDate: '2024-01-15',
-    endDate: '2025-06-30',
-    team: 45,
-  },
-  {
-    id: 3,
-    name: '商业综合体建设',
-    code: 'XM-2024-003',
-    budget: 15000,
-    actual: 16200,
-    status: 'danger',
-    progress: 45,
-    manager: '王五',
-    startDate: '2024-02-01',
-    endDate: '2025-03-31',
-    team: 28,
-  },
-  {
-    id: 4,
-    name: '住宅小区一期',
-    code: 'XM-2024-004',
-    budget: 12000,
-    actual: 9800,
-    status: 'normal',
-    progress: 82,
-    manager: '赵六',
-    startDate: '2024-04-01',
-    endDate: '2024-11-30',
-    team: 35,
-  },
-  {
-    id: 5,
-    name: '桥梁加固工程',
-    code: 'XM-2024-005',
-    budget: 3200,
-    actual: 2800,
-    status: 'normal',
-    progress: 88,
-    manager: '孙七',
-    startDate: '2024-05-01',
-    endDate: '2024-10-31',
-    team: 15,
-  },
-];
-
-const statusConfig = {
-  normal: { label: '正常', color: 'bg-green-500', textColor: 'text-green-400' },
-  warning: { label: '预警', color: 'bg-orange-500', textColor: 'text-orange-400' },
-  danger: { label: '超支', color: 'bg-red-500', textColor: 'text-red-400' },
-};
-
-// Custom Modal Component
-function Modal({ isOpen, onClose, children }: { isOpen: boolean; onClose: () => void; children: React.ReactNode }) {
-  if (!isOpen) return null;
-  
-  return (
-    <div 
-      className="fixed inset-0 z-[100] flex items-center justify-center"
-      onClick={onClose}
-    >
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-      
-      {/* Modal Content */}
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="relative bg-[#1a1a2e] border border-white/10 rounded-xl max-w-2xl w-[90%] max-h-[80vh] overflow-y-auto z-[101]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Close Button */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-colors z-[102]"
-        >
-          <X className="w-5 h-5" />
-        </button>
-        
-        {children}
-      </motion.div>
-    </div>
-  );
-}
+import { Separator } from '@/components/ui/separator';
+import { useProjects } from '@/hooks/useProjects';
+import type { CostProject } from '@/lib/types';
 
 export default function Projects() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [selectedProject, setSelectedProject] = useState<any>(null);
-  const [showNewProject, setShowNewProject] = useState(false);
+  const { projects, loading, deleteProject, updateProject } = useProjects();
+  const [expandedProject, setExpandedProject] = useState<string | null>(null);
 
-  const filteredProjects = projects.filter(project => {
-    const matchesSearch = project.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         project.code.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = statusFilter === 'all' || project.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  });
+  // 格式化金额显示
+  const formatMoney = (value: number) => {
+    if (value >= 10000) {
+      return `¥${(value / 10000).toFixed(1)}亿`;
+    }
+    return `¥${value.toFixed(0)}万`;
+  };
+
+  // 格式化面积显示
+  const formatArea = (area: number) => {
+    if (area >= 10000) {
+      return `${(area / 10000).toFixed(1)}万㎡`;
+    }
+    return `${area.toFixed(0)}㎡`;
+  };
+
+  // 获取状态标签
+  const getStatusBadge = (status: CostProject['status']) => {
+    const statusConfig = {
+      pending: { label: '待提交', className: 'bg-yellow-500/10 text-yellow-300 border-yellow-500/20' },
+      reviewing: { label: '审核中', className: 'bg-blue-500/10 text-blue-300 border-blue-500/20' },
+      completed: { label: '已完成', className: 'bg-green-500/10 text-green-300 border-green-500/20' },
+      archived: { label: '已归档', className: 'bg-gray-500/10 text-gray-300 border-gray-500/20' },
+    };
+    return statusConfig[status];
+  };
+
+  // 删除项目确认
+  const handleDelete = async (id: string, name: string) => {
+    if (confirm(`确定要删除项目"${name}"吗？此操作不可恢复。`)) {
+      await deleteProject(id);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-white/60">加载中...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">项目管理</h1>
-          <p className="text-white/50 text-sm mt-1">管理所有在建项目的成本与进度</p>
+          <h2 className="text-2xl font-bold text-white">项目台账</h2>
+          <p className="text-white/50 mt-1">
+            共 {projects.length} 个项目 | 实时数据同步
+          </p>
         </div>
-        <Button 
-          className="bg-cyan-500 hover:bg-cyan-600 text-white"
-          onClick={() => setShowNewProject(true)}
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          新建项目
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="border-white/20 text-white hover:bg-white/10">
+            <FileText className="mr-2 h-4 w-4" />
+            导出项目集
+          </Button>
+          <div className="flex gap-2">
+            <Badge variant="secondary" className="px-3 py-1 bg-blue-500/10 text-blue-300 border-blue-500/20">
+              全部 {projects.length}
+            </Badge>
+            <Badge variant="secondary" className="px-3 py-1 bg-green-500/10 text-green-300 border-green-500/20">
+              已完成 {projects.filter(p => p.status === 'completed').length}
+            </Badge>
+            <Badge variant="secondary" className="px-3 py-1 bg-yellow-500/10 text-yellow-300 border-yellow-500/20">
+              待提交 {projects.filter(p => p.status === 'pending').length}
+            </Badge>
+          </div>
+        </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex items-center gap-4">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-          <input
-            type="text"
-            placeholder="搜索项目名称或编号..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white/5 border border-white/10 rounded-lg pl-10 pr-4 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-cyan-500/50"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <Filter className="w-4 h-4 text-white/40" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500/50"
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {projects.map((project, index) => (
+          <motion.div
+            key={project.id}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.1 }}
           >
-            <option value="all">全部状态</option>
-            <option value="normal">正常</option>
-            <option value="warning">预警</option>
-            <option value="danger">超支</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Projects Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
-        {filteredProjects.map((project, index) => {
-          const status = statusConfig[project.status as keyof typeof statusConfig];
-          const costRate = (project.actual / project.budget * 100).toFixed(1);
-          
-          return (
-            <motion.div
-              key={project.id}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-              className="bg-[#111118] rounded-xl p-5 border border-white/10 hover:border-cyan-500/30 transition-all cursor-pointer"
-              onClick={() => setSelectedProject(project)}
-            >
-              <div className="flex items-start justify-between mb-4">
-                <div>
-                  <h3 className="text-white font-semibold">{project.name}</h3>
-                  <p className="text-white/40 text-sm">{project.code}</p>
-                </div>
-                <span className={`px-2 py-1 rounded-full text-xs ${status.color} text-white`}>
-                  {status.label}
-                </span>
-              </div>
-
-              <div className="space-y-4">
-                {/* Progress */}
-                <div>
-                  <div className="flex items-center justify-between text-sm mb-1">
-                    <span className="text-white/60">项目进度</span>
-                    <span className="text-white">{project.progress}%</span>
-                  </div>
-                  <Progress value={project.progress} className="h-2 bg-white/10" />
-                </div>
-
-                {/* Cost Info */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-white/40 text-xs">预算</p>
-                    <p className="text-white font-medium">¥{project.budget}万</p>
-                  </div>
-                  <div>
-                    <p className="text-white/40 text-xs">实际</p>
-                    <p className={`font-medium ${
-                      project.actual > project.budget ? 'text-red-400' : 'text-green-400'
-                    }`}>
-                      ¥{project.actual}万
-                    </p>
-                  </div>
-                </div>
-
-                {/* Cost Rate */}
-                <div className="flex items-center gap-2">
-                  {project.actual > project.budget ? (
-                    <TrendingUp className="w-4 h-4 text-red-400" />
-                  ) : (
-                    <TrendingDown className="w-4 h-4 text-green-400" />
-                  )}
-                  <span className={`text-sm ${
-                    project.actual > project.budget ? 'text-red-400' : 'text-green-400'
-                  }`}>
-                    成本执行率 {costRate}%
-                  </span>
-                </div>
-
-                {/* Footer */}
-                <div className="flex items-center justify-between pt-3 border-t border-white/10">
-                  <div className="flex items-center gap-4 text-sm text-white/40">
-                    <div className="flex items-center gap-1">
-                      <Calendar className="w-4 h-4" />
-                      <span>{project.endDate}</span>
+            <Card className="bg-[#111118] border-white/10 hover:border-cyan-500/30 transition-all overflow-hidden h-full flex flex-col">
+              <CardHeader>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <Building2 className="w-5 h-5 text-cyan-400" />
+                      <CardTitle className="text-white text-lg truncate">
+                        {project.name}
+                      </CardTitle>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <Users className="w-4 h-4" />
-                      <span>{project.team}人</span>
+                    <div className="flex items-center gap-3 mt-2 text-sm text-white/50">
+                      <span className="flex items-center gap-1">
+                        <MapPin className="w-3 h-3" />
+                        {formatArea(project.area)}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Calendar className="w-3 h-3" />
+                        {new Date(project.createdAt).getFullYear()}年
+                      </span>
                     </div>
                   </div>
-                  <button className="text-white/40 hover:text-white">
-                    <MoreHorizontal className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      {/* Project Detail Modal */}
-      <AnimatePresence>
-        {selectedProject && (
-          <Modal isOpen={!!selectedProject} onClose={() => setSelectedProject(null)}>
-            <div className="p-6">
-              <h2 className="text-xl font-bold text-white mb-6 pr-12">{selectedProject.name}</h2>
-              
-              <div className="space-y-6">
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="bg-white/5 rounded-lg p-4 text-center">
-                    <p className="text-white/40 text-sm">项目预算</p>
-                    <p className="text-xl font-bold text-white">¥{selectedProject.budget}万</p>
-                  </div>
-                  <div className="bg-white/5 rounded-lg p-4 text-center">
-                    <p className="text-white/40 text-sm">实际成本</p>
-                    <p className={`text-xl font-bold ${
-                      selectedProject.actual > selectedProject.budget ? 'text-red-400' : 'text-green-400'
-                    }`}>
-                      ¥{selectedProject.actual}万
-                    </p>
-                  </div>
-                  <div className="bg-white/5 rounded-lg p-4 text-center">
-                    <p className="text-white/40 text-sm">成本偏差</p>
-                    <p className={`text-xl font-bold ${
-                      selectedProject.actual > selectedProject.budget ? 'text-red-400' : 'text-green-400'
-                    }`}>
-                      {selectedProject.actual > selectedProject.budget ? '+' : ''}
-                      {((selectedProject.actual - selectedProject.budget) / selectedProject.budget * 100).toFixed(1)}%
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-white/60">项目进度</span>
-                    <span className="text-white">{selectedProject.progress}%</span>
-                  </div>
-                  <Progress value={selectedProject.progress} className="h-3 bg-white/10" />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-white/40 text-sm mb-1">项目经理</p>
-                    <p className="text-white">{selectedProject.manager}</p>
-                  </div>
-                  <div>
-                    <p className="text-white/40 text-sm mb-1">项目编号</p>
-                    <p className="text-white">{selectedProject.code}</p>
-                  </div>
-                  <div>
-                    <p className="text-white/40 text-sm mb-1">开始日期</p>
-                    <p className="text-white">{selectedProject.startDate}</p>
-                  </div>
-                  <div>
-                    <p className="text-white/40 text-sm mb-1">预计结束</p>
-                    <p className="text-white">{selectedProject.endDate}</p>
-                  </div>
-                </div>
-
-                <div className="flex gap-3">
-                  <Button 
-                    className="flex-1 bg-cyan-500 hover:bg-cyan-600 text-white"
-                    onClick={() => alert('查看项目详情')}
+                  <Badge 
+                    className={`shrink-0 px-2 py-1 text-xs ${getStatusBadge(project.status).className}`}
                   >
-                    查看详情
+                    {getStatusBadge(project.status).label}
+                  </Badge>
+                </div>
+              </CardHeader>
+
+              <CardContent className="flex-1">
+                <div className="grid grid-cols-2 gap-4 mb-4">
+                  <div>
+                    <p className="text-sm text-white/50">送审金额</p>
+                    <p className="text-lg font-semibold text-white">{formatMoney(project.budgetValue)}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-white/50">审定金额</p>
+                    <p className="text-lg font-semibold text-white">{formatMoney(project.finalValue)}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-white/50">核减额</p>
+                    <p className="text-lg font-semibold text-green-400">{formatMoney(project.reduction)}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-white/50">核减率</p>
+                    <p className="text-lg font-semibold text-cyan-400">{project.reductionRate.toFixed(2)}%</p>
+                  </div>
+                </div>
+
+                {expandedProject === project.id && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="mt-4 pt-4 border-t border-white/10"
+                  >
+                    <h4 className="text-white font-semibold mb-3 text-sm">项目详情</h4>
+                    <div className="space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-white/50">项目编号</span>
+                        <span className="text-white font-mono">{project.id}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-white/50">创建时间</span>
+                        <span className="text-white">
+                          {new Date(project.createdAt).toLocaleDateString('zh-CN')}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-white/50">更新时间</span>
+                        <span className="text-white">
+                          {new Date(project.updatedAt).toLocaleDateString('zh-CN')}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-4">
+                      <h5 className="text-white font-medium mb-2 text-sm">成本节约分析</h5>
+                      <div className="space-y-2">
+                        <div>
+                          <div className="flex justify-between mb-1 text-sm">
+                            <span className="text-white/60">目标节约率</span>
+                            <span className="text-cyan-400">{(project.reductionRate).toFixed(1)}%</span>
+                          </div>
+                          <div className="relative h-2 bg-white/5 rounded-full overflow-hidden">
+                            <div
+                              className="absolute left-0 top-0 h-full bg-cyan-400 transition-all"
+                              style={{ width: `${Math.min(project.reductionRate, 100)}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </CardContent>
+
+              <CardFooter className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 border-t border-white/10 pt-4 mt-auto">
+                <div className="flex items-center gap-2 text-sm text-white/50">
+                  <Ruler className="w-4 h-4" />
+                  建筑面积: {formatArea(project.area)}
+                </div>
+                <div className="flex gap-2 w-full sm:w-auto">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    className="flex-1 sm:flex-none border-white/20 text-white hover:bg-white/10"
+                    onClick={() => setExpandedProject(expandedProject === project.id ? null : project.id)}
+                  >
+                    {expandedProject === project.id ? (
+                      <>
+                        <ChevronUp className="mr-2 h-4 w-4" />
+                        收起
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="mr-2 h-4 w-4" />
+                        详情
+                      </>
+                    )}
                   </Button>
                   <Button 
                     variant="outline" 
-                    className="flex-1 border-white/20 text-white hover:bg-white/10"
-                    onClick={() => alert('编辑项目')}
+                    size="sm"
+                    className="flex-1 sm:flex-none border-cyan-500/50 text-cyan-300 hover:bg-cyan-500/10"
                   >
-                    编辑项目
+                    <Download className="mr-2 h-4 w-4" />
+                    导出
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 sm:flex-none border-red-500/50 text-red-300 hover:bg-red-500/10"
+                    onClick={() => handleDelete(project.id, project.name)}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    删除
                   </Button>
                 </div>
-              </div>
-            </div>
-          </Modal>
-        )}
-      </AnimatePresence>
+              </CardFooter>
+            </Card>
+          </motion.div>
+        ))}
+      </div>
 
-      {/* New Project Modal */}
-      <AnimatePresence>
-        {showNewProject && (
-          <Modal isOpen={showNewProject} onClose={() => setShowNewProject(false)}>
-            <div className="p-6">
-              <h2 className="text-xl font-bold text-white mb-6 pr-12">新建项目</h2>
-              
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm text-white/60">项目名称</label>
-                  <input 
-                    type="text" 
-                    className="w-full mt-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500/50"
-                    placeholder="输入项目名称"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm text-white/60">项目预算 (万元)</label>
-                  <input 
-                    type="number" 
-                    className="w-full mt-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500/50"
-                    placeholder="输入预算金额"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-sm text-white/60">开始日期</label>
-                    <input 
-                      type="date" 
-                      className="w-full mt-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500/50"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm text-white/60">结束日期</label>
-                    <input 
-                      type="date" 
-                      className="w-full mt-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500/50"
-                    />
-                  </div>
-                </div>
-                <Button 
-                  className="w-full bg-cyan-500 hover:bg-cyan-600 text-white mt-4"
-                  onClick={() => {
-                    alert('项目创建成功');
-                    setShowNewProject(false);
-                  }}
-                >
-                  创建项目
-                </Button>
-              </div>
-            </div>
-          </Modal>
-        )}
-      </AnimatePresence>
+      {projects.length === 0 && !loading && (
+        <div className="text-center py-16">
+          <Building2 className="w-16 h-16 mx-auto text-white/20 mb-4" />
+          <p className="text-white/60 text-lg">暂无项目数据</p>
+          <p className="text-white/40 text-sm mt-2">创建您的第一个造价项目</p>
+        </div>
+      )}
     </div>
   );
 }

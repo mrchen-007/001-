@@ -1,172 +1,231 @@
+// ... existing code ...
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { 
-  FileText, 
-  AlertTriangle, 
+  Building2, 
+  Ruler, 
   Calculator, 
-  BarChart3, 
-  Users, 
-  Gavel,
-  ArrowRight
+  ScanLine,
+  FileText,
+  Search,
+  ChevronRight
 } from 'lucide-react';
-
-const capabilities = [
-  {
-    icon: FileText,
-    title: '智能合同审核',
-    description: 'AI 自动识别合同风险条款、付款条件、违约责任，上传即分析',
-    color: 'from-cyan-500 to-blue-600',
-    details: ['风险条款识别', '付款节点分析', '违约条款检测', '合规性评分'],
-  },
-  {
-    icon: AlertTriangle,
-    title: '成本预警系统',
-    description: '实时监控项目成本，超支风险即时预警，多维度数据分析',
-    color: 'from-orange-500 to-red-600',
-    details: ['超支预警', '趋势预测', '偏差分析', '预警推送'],
-  },
-  {
-    icon: Calculator,
-    title: '结算智能核算',
-    description: 'AI 辅助工程量计算，自动核对清单，结算审核效率提升 3 倍',
-    color: 'from-green-500 to-emerald-600',
-    details: ['工程量计算', '清单核对', '变更审核', '结算报告'],
-  },
-  {
-    icon: BarChart3,
-    title: '决策数据看板',
-    description: '多维度经营分析，项目盈亏一目了然，支撑管理层科学决策',
-    color: 'from-purple-500 to-pink-600',
-    details: ['盈亏分析', '项目对比', '趋势图表', '决策建议'],
-  },
-  {
-    icon: Users,
-    title: '供应商信用评估',
-    description: '动态信用评级体系，历史履约分析，智能推荐优质供应商',
-    color: 'from-blue-500 to-indigo-600',
-    details: ['信用评级', '履约分析', '风险预警', '智能推荐'],
-  },
-  {
-    icon: Gavel,
-    title: '招投标智能分析',
-    description: '智能报价分析，竞争对手研判，辅助制定最优投标策略',
-    color: 'from-yellow-500 to-amber-600',
-    details: ['报价分析', '对手研判', '策略建议', '中标预测'],
-  },
-];
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 40 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] as const },
-  },
-};
-
-function CapabilityCard({ capability }: { capability: typeof capabilities[0] }) {
-  const [isFlipped, setIsFlipped] = useState(false);
-  const Icon = capability.icon;
-
-  return (
-    <motion.div
-      variants={cardVariants}
-      className="relative h-64 cursor-pointer group"
-      onMouseEnter={() => setIsFlipped(true)}
-      onMouseLeave={() => setIsFlipped(false)}
-      style={{ perspective: '1000px' }}
-    >
-      <div
-        className={`relative w-full h-full transition-transform duration-500 ${
-          isFlipped ? '[transform:rotateY(180deg)]' : ''
-        }`}
-        style={{ transformStyle: 'preserve-3d' }}
-      >
-        {/* Front */}
-        <div
-          className="absolute inset-0 bg-glass rounded-2xl p-6 border border-white/10 hover:border-cyan-500/50 transition-all duration-300"
-          style={{ backfaceVisibility: 'hidden' }}
-        >
-          <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${capability.color} flex items-center justify-center mb-4`}>
-            <Icon className="w-6 h-6 text-white" />
-          </div>
-          <h3 className="text-xl font-bold text-white mb-3">{capability.title}</h3>
-          <p className="text-white/60 text-sm leading-relaxed">{capability.description}</p>
-          <div className="absolute bottom-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity">
-            <ArrowRight className="w-5 h-5 text-cyan-400" />
-          </div>
-        </div>
-
-        {/* Back */}
-        <div
-          className={`absolute inset-0 bg-gradient-to-br ${capability.color} rounded-2xl p-6`}
-          style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
-        >
-          <h3 className="text-xl font-bold text-white mb-4">{capability.title}</h3>
-          <ul className="space-y-2">
-            {capability.details.map((detail, i) => (
-              <li key={i} className="flex items-center gap-2 text-white/90 text-sm">
-                <div className="w-1.5 h-1.5 rounded-full bg-white" />
-                {detail}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </motion.div>
-  );
-}
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
+import { Badge } from '@/components/ui/badge';
 
 export default function CoreCapabilities() {
+  // 新增造价行业专业能力矩阵
+  const professionalSkills = [
+    {
+      category: "土建工程",
+      skills: [
+        { name: "工程量清单编制", level: 95, certified: true },
+        { name: "钢筋算量", level: 90, certified: true },
+        { name: "BIM算量", level: 85, certified: false }
+      ]
+    },
+    {
+      category: "安装工程",
+      skills: [
+        { name: "给排水", level: 88, certified: true },
+        { name: "电气", level: 85, certified: true },
+        { name: "暖通", level: 80, certified: false }
+      ]
+    },
+    {
+      category: "市政工程",
+      skills: [
+        { name: "道路工程", level: 92, certified: true },
+        { name: "管网工程", level: 87, certified: true },
+        { name: "景观绿化", level: 75, certified: false }
+      ]
+    }
+  ]
+
+  // 新增求职核心价值数据
+  const jobHighlights = {
+    totalValue: "¥876万",
+    totalValueDesc: "累计审核项目金额（2023-2024）",
+    totalValueDetail: "覆盖12个大型公建项目，平均误差率<0.5%",
+    
+    savingRate: "15.2%",
+    savingRateDesc: "平均成本节约率",
+    savingRateDetail: "通过精细化审核累计节约成本¥133万",
+    
+    certifications: [
+      "一级造价工程师",
+      "BIM高级建模师",
+      "全过程咨询师",
+      "广联达认证专家",
+      "2023年度优秀造价师"
+    ]
+  }
+
   return (
-    <section id="capabilities" className="py-24 relative">
-      {/* Background decoration */}
-      <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-cyan-500/50 to-transparent" />
-      
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
+    <section className="py-16 bg-[#0a0a12]">
+      <div className="container mx-auto px-4 max-w-6xl">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-12"
         >
-          <span className="inline-block text-cyan-400 text-sm font-medium mb-4 tracking-wider">
-            核心能力
-          </span>
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-6">
-            AI 驱动的
-            <span className="text-gradient"> 六大核心能力</span>
+          <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
+            专业能力矩阵 <span className="text-cyan-400">| 造价师核心竞争力</span>
           </h2>
-          <p className="text-lg text-white/60 max-w-2xl mx-auto">
-            从合同签订到结算审核，AI 贯穿商务管理全生命周期
+          <p className="text-white/60 max-w-2xl mx-auto">
+            基于行业标准的专业能力评估体系，量化展示各领域专业水平
           </p>
         </motion.div>
 
-        {/* Capabilities Grid */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-          className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
-          {capabilities.map((capability, index) => (
-            <CapabilityCard key={index} capability={capability} />
+        {/* 专业能力矩阵 */}
+        <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto mb-16">
+          {professionalSkills.map((category) => (
+            <motion.div
+              key={category.category}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="bg-[#111118] rounded-xl p-6 border border-white/10 hover:border-cyan-500/30 transition-colors"
+            >
+              <h3 className="text-xl font-bold text-white mb-6 flex items-center">
+                {category.category}
+                <Separator className="ml-4 flex-1 bg-white/10" />
+              </h3>
+              
+              <div className="space-y-5">
+                {category.skills.map((skill) => (
+                  <div key={skill.name}>
+                    <div className="flex justify-between mb-1">
+                      <span className="font-medium text-white">{skill.name}</span>
+                      <div className="flex items-center">
+                        <span className="text-sm text-cyan-300 mr-2">
+                          {skill.level}%
+                        </span>
+                        {skill.certified && (
+                          <Badge variant="secondary" className="text-xs bg-cyan-500/10 text-cyan-300 border-cyan-500/20">
+                            已认证
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                    <Progress
+                      value={skill.level}
+                      className="h-2 bg-white/5 [&>div]:bg-cyan-400"
+                    />
+                  </div>
+                ))}
+              </div>
+            </motion.div>
           ))}
-        </motion.div>
+        </div>
+
+        {/* 求职核心价值展示 */}
+        <div className="mt-8 bg-[#111118] rounded-xl p-8 border border-cyan-500/20 max-w-4xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center mb-6"
+          >
+            <h3 className="text-2xl font-bold text-white mb-2 flex items-center justify-center">
+              求职核心价值 <span className="text-cyan-400 ml-2">| 量化成果展示</span>
+            </h3>
+          </motion.div>
+          
+          <div className="grid md:grid-cols-2 gap-6">
+            <motion.div
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.1 }}
+              className="bg-[#0a0a12] p-5 rounded-lg border border-white/5"
+            >
+              <div className="text-3xl md:text-4xl font-bold text-cyan-400 mb-2">{jobHighlights.totalValue}</div>
+              <p className="text-white mb-1">{jobHighlights.totalValueDesc}</p>
+              <p className="text-white/60 text-sm">{jobHighlights.totalValueDetail}</p>
+            </motion.div>
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.1 }}
+              className="bg-[#0a0a12] p-5 rounded-lg border border-white/5"
+            >
+              <div className="text-3xl md:text-4xl font-bold text-cyan-400 mb-2">{jobHighlights.savingRate}</div>
+              <p className="text-white mb-1">{jobHighlights.savingRateDesc}</p>
+              <p className="text-white/60 text-sm">{jobHighlights.savingRateDetail}</p>
+            </motion.div>
+          </div>
+          
+          <Separator className="my-6 bg-white/10" />
+          
+          <div className="flex flex-wrap justify-center gap-2">
+            {jobHighlights.certifications.map((cert, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.2 + index * 0.05 }}
+              >
+                <Badge 
+                  variant="outline" 
+                  className="px-3 py-1.5 text-sm bg-cyan-500/10 text-cyan-300 border-cyan-500/30 hover:bg-cyan-500/20 transition-colors"
+                >
+                  {cert}
+                </Badge>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        {/* 专业服务卡片 */}
+        <div className="mt-16 grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[{
+            icon: FileText,
+            title: "清单智能审核",
+            description: "自动识别漏项/重复项，误差率<0.5%",
+            action: "了解更多"
+          },
+          {
+            icon: Calculator,
+            title: "快速成本测算",
+            description: "基于历史数据的智能成本估算",
+            action: "立即体验"
+          },
+          {
+            icon: ScanLine,
+            title: "合同条款审查",
+            description: "识别风险条款，保障权益",
+            action: "提交审查"
+          },
+          {
+            icon: Search,
+            title: "政策法规查询",
+            description: "最新定额标准与地方政策",
+            action: "查询政策"
+          }].map((service, index) => (
+            <motion.div
+              key={index}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 + index * 0.1 }}
+              className="bg-[#111118] rounded-xl p-6 border border-white/10 hover:border-cyan-500/30 transition-all"
+            >
+              <div className="w-12 h-12 rounded-lg bg-cyan-500/10 flex items-center justify-center mb-4">
+                <service.icon className="w-6 h-6 text-cyan-400" />
+              </div>
+              <h4 className="text-lg font-semibold text-white mb-2">{service.title}</h4>
+              <p className="text-white/60 mb-4 text-sm">{service.description}</p>
+              <Button 
+                variant="link" 
+                className="text-cyan-400 hover:text-cyan-300 p-0 h-auto font-normal"
+              >
+                {service.action} <ChevronRight className="w-4 h-4 ml-1" />
+              </Button>
+            </motion.div>
+          ))}
+        </div>
       </div>
     </section>
-  );
+  )
 }
+// ... existing code ...

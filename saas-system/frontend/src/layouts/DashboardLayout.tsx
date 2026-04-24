@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  FolderKanban, 
-  FileText, 
-  Sparkles, 
+import {
+  LayoutDashboard,
+  FolderKanban,
+  FileText,
+  Sparkles,
   CreditCard,
   LogOut,
   Menu,
@@ -13,7 +13,8 @@ import {
   ChevronRight,
   Building2,
   Bell,
-  User
+  User,
+  Coins
 } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 

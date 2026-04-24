@@ -1,14 +1,20 @@
-import { 
-  LayoutDashboard, 
-  FolderKanban, 
-  FileText, 
-  TrendingUp, 
-  Users, 
+import {
+  LayoutDashboard,
+  FolderKanban,
+  FolderOpen,
+  Code2,
+  FileText,
+  TrendingUp,
+  Users,
   Sparkles,
   ChevronLeft,
   ChevronRight,
   LogOut,
-  Building2
+  Building2,
+  Calculator,
+  FileSpreadsheet,
+  ClipboardList,
+  ClipboardCheck
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -21,8 +27,13 @@ interface SidebarProps {
 
 const menuItems = [
   { id: 'overview', label: '总览', icon: LayoutDashboard },
-  { id: 'projects', label: '项目管理', icon: FolderKanban },
-  { id: 'contracts', label: '合同审核', icon: FileText },
+  // 造价四大模块
+  { id: 'cost-estimates', label: '成本测算', icon: Calculator },
+  { id: 'contract-cost', label: '合同造价', icon: FileSpreadsheet },
+  { id: 'process-cost', label: '过程管控', icon: ClipboardList },
+  { id: 'settlement', label: '竣工结算', icon: ClipboardCheck },
+  { id: 'files', label: '文件归档', icon: FolderOpen },
+  { id: 'code', label: '代码托管', icon: Code2 },
   { id: 'cost-analysis', label: '成本分析', icon: TrendingUp },
   { id: 'suppliers', label: '供应商', icon: Users },
   { id: 'ai-assistant', label: 'AI助手', icon: Sparkles },

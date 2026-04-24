@@ -9,88 +9,14 @@ import {
   Phone,
   Mail,
   FileText,
-  X
+  X,
+  Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-
-const suppliers = [
-  {
-    id: 1,
-    name: 'XX建材有限公司',
-    category: '材料供应商',
-    creditScore: 92,
-    cooperationYears: 5,
-    projects: 12,
-    totalAmount: 8500,
-    onTimeRate: 98,
-    qualityRate: 95,
-    status: 'excellent',
-    contact: '张经理',
-    phone: '138****8888',
-    email: 'zhang@xx.com',
-  },
-  {
-    id: 2,
-    name: 'XX劳务公司',
-    category: '劳务分包',
-    creditScore: 78,
-    cooperationYears: 3,
-    projects: 8,
-    totalAmount: 4200,
-    onTimeRate: 85,
-    qualityRate: 82,
-    status: 'good',
-    contact: '李经理',
-    phone: '139****9999',
-    email: 'li@xx.com',
-  },
-  {
-    id: 3,
-    name: 'XX机械设备租赁',
-    category: '设备租赁',
-    creditScore: 65,
-    cooperationYears: 2,
-    projects: 5,
-    totalAmount: 1800,
-    onTimeRate: 75,
-    qualityRate: 80,
-    status: 'warning',
-    contact: '王经理',
-    phone: '137****7777',
-    email: 'wang@xx.com',
-  },
-  {
-    id: 4,
-    name: 'XX混凝土公司',
-    category: '材料供应商',
-    creditScore: 88,
-    cooperationYears: 4,
-    projects: 10,
-    totalAmount: 6200,
-    onTimeRate: 95,
-    qualityRate: 92,
-    status: 'excellent',
-    contact: '赵经理',
-    phone: '136****6666',
-    email: 'zhao@xx.com',
-  },
-  {
-    id: 5,
-    name: 'XX钢结构公司',
-    category: '专业分包',
-    creditScore: 72,
-    cooperationYears: 2,
-    projects: 4,
-    totalAmount: 3200,
-    onTimeRate: 88,
-    qualityRate: 85,
-    status: 'good',
-    contact: '孙经理',
-    phone: '135****5555',
-    email: 'sun@xx.com',
-  },
-];
+import { useSuppliers } from '@/hooks/useSuppliers';
+import type { Supplier } from '@/lib/types';
 
 const statusConfig = {
   excellent: { label: '优秀', color: 'bg-green-500', textColor: 'text-green-400' },
@@ -134,10 +60,18 @@ function Modal({ isOpen, onClose, children }: { isOpen: boolean; onClose: () => 
 }
 
 export default function Suppliers() {
+  const { suppliers, loading, deleteSupplier } = useSuppliers();
   const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [selectedSupplier, setSelectedSupplier] = useState<any>(null);
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
+  const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
   const [showNewSupplier, setShowNewSupplier] = useState(false);
+  // 删除供应商确认
+  const handleDelete = async (id: string, name: string) => {
+    if (confirm(`确定要删除供应商"${name}"吗？此操作不可恢复。`)) {
+      await deleteSupplier(id);
+    }
+  };
+
 
   const filteredSuppliers = suppliers.filter(supplier => {
     const matchesSearch = supplier.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -146,6 +80,21 @@ export default function Suppliers() {
   });
 
   const categories = ['all', ...Array.from(new Set(suppliers.map(s => s.category)))];
+
+  const getStatus = (creditScore: number): 'excellent' | 'good' | 'warning' | 'danger' => {
+    if (creditScore >= 80) return 'excellent';
+    if (creditScore >= 60) return 'good';
+    if (creditScore >= 40) return 'warning';
+    return 'danger';
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-white/60">加载中...</div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -167,10 +116,10 @@ export default function Suppliers() {
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[
-          { label: '供应商总数', value: '48', change: '+5' },
-          { label: '优秀供应商', value: '18', change: '+2' },
-          { label: '预警供应商', value: '6', change: '-1' },
-          { label: '平均信用分', value: '82', change: '+3' },
+          { label: '供应商总数', value: suppliers.length.toString(), change: '+5' },
+          { label: '优秀供应商', value: suppliers.filter(s => s.creditScore >= 80).length.toString(), change: '+2' },
+          { label: '预警供应商', value: suppliers.filter(s => s.creditScore < 60).length.toString(), change: '-1' },
+          { label: '平均信用分', value: suppliers.length > 0 ? (suppliers.reduce((sum, s) => sum + s.creditScore, 0) / suppliers.length).toFixed(1) : '0', change: '+3' },
         ].map((stat, index) => (
           <motion.div
             key={index}
@@ -218,7 +167,7 @@ export default function Suppliers() {
       {/* Suppliers Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
         {filteredSuppliers.map((supplier, index) => {
-          const status = statusConfig[supplier.status as keyof typeof statusConfig];
+          const status = statusConfig[getStatus(supplier.creditScore)];
           
           return (
             <motion.div
@@ -253,37 +202,54 @@ export default function Suppliers() {
                 <Progress value={supplier.creditScore} className="h-2 bg-white/10" />
               </div>
 
-              {/* Stats */}
-              <div className="grid grid-cols-3 gap-3 mb-4">
-                <div className="text-center">
-                  <p className="text-white/40 text-xs">合作年限</p>
-                  <p className="text-white font-medium">{supplier.cooperationYears}年</p>
+              {/* Contact Info */}
+              <div className="space-y-2 mb-4">
+                <div className="flex items-center gap-2 text-white/60 text-sm">
+                  <Phone className="w-4 h-4 text-cyan-400" />
+                  <span>{supplier.phone}</span>
                 </div>
-                <div className="text-center">
-                  <p className="text-white/40 text-xs">合作项目</p>
-                  <p className="text-white font-medium">{supplier.projects}个</p>
-                </div>
-                <div className="text-center">
-                  <p className="text-white/40 text-xs">合作金额</p>
-                  <p className="text-white font-medium">¥{supplier.totalAmount}万</p>
+                <div className="flex items-center gap-2 text-white/60 text-sm">
+                  <Mail className="w-4 h-4 text-cyan-400" />
+                  <span className="truncate">{supplier.email}</span>
                 </div>
               </div>
 
-              {/* Rates */}
               <div className="flex items-center justify-between pt-3 border-t border-white/10">
-                <div className="flex items-center gap-1 text-green-400 text-sm">
-                  <CheckCircle className="w-4 h-4" />
-                  <span>准时率 {supplier.onTimeRate}%</span>
-                </div>
-                <div className="flex items-center gap-1 text-blue-400 text-sm">
-                  <Star className="w-4 h-4" />
-                  <span>质量 {supplier.qualityRate}%</span>
-                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-cyan-400 hover:text-cyan-300"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedSupplier(supplier);
+                  }}
+                >
+                  查看详情
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 text-red-400 hover:text-red-300"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDelete(supplier.id, supplier.name);
+                  }}
+                >
+                  删除
+                </Button>
               </div>
             </motion.div>
           );
         })}
       </div>
+
+      {filteredSuppliers.length === 0 && !loading && (
+        <div className="text-center py-16">
+          <Users className="w-16 h-16 mx-auto text-white/20 mb-4" />
+          <p className="text-white/60 text-lg">暂无供应商数据</p>
+          <p className="text-white/40 text-sm mt-2">点击"新增供应商"添加</p>
+        </div>
+      )}
 
       {/* Supplier Detail Modal */}
       <AnimatePresence>
@@ -301,8 +267,8 @@ export default function Suppliers() {
                     <h3 className="text-xl font-semibold text-white">{selectedSupplier.name}</h3>
                     <p className="text-white/60">{selectedSupplier.category}</p>
                     <div className="flex items-center gap-2 mt-2">
-                      <span className={`px-2 py-1 rounded-full text-xs ${statusConfig[selectedSupplier.status as keyof typeof statusConfig].color} text-white`}>
-                        {statusConfig[selectedSupplier.status as keyof typeof statusConfig].label}
+                      <span className={`px-2 py-1 rounded-full text-xs ${statusConfig[getStatus(selectedSupplier.creditScore)].color} text-white`}>
+                        {statusConfig[getStatus(selectedSupplier.creditScore)].label}
                       </span>
                     </div>
                   </div>
@@ -311,47 +277,26 @@ export default function Suppliers() {
                 <div className="grid grid-cols-3 gap-4">
                   <div className="bg-white/5 rounded-lg p-4 text-center">
                     <p className="text-white/40 text-sm">信用评分</p>
-                    <p className={`text-2xl font-bold ${statusConfig[selectedSupplier.status as keyof typeof statusConfig].textColor}`}>
+                    <p className={`text-2xl font-bold ${statusConfig[getStatus(selectedSupplier.creditScore)].textColor}`}>
                       {selectedSupplier.creditScore}
                     </p>
                   </div>
                   <div className="bg-white/5 rounded-lg p-4 text-center">
-                    <p className="text-white/40 text-sm">准时交付率</p>
-                    <p className="text-2xl font-bold text-green-400">{selectedSupplier.onTimeRate}%</p>
+                    <p className="text-white/40 text-sm">联系电话</p>
+                    <p className="text-white font-medium text-sm">{selectedSupplier.phone}</p>
                   </div>
                   <div className="bg-white/5 rounded-lg p-4 text-center">
-                    <p className="text-white/40 text-sm">质量合格率</p>
-                    <p className="text-2xl font-bold text-blue-400">{selectedSupplier.qualityRate}%</p>
+                    <p className="text-white/40 text-sm">邮箱</p>
+                    <p className="text-white font-medium text-sm truncate">{selectedSupplier.email}</p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-3">
                   <div>
                     <p className="text-white/40 text-sm mb-2">联系人</p>
-                    <div className="flex items-center gap-2 text-white">
+                    <div className="flex items-center gap-2 text-white bg-white/5 rounded-lg px-3 py-2">
                       <Users className="w-4 h-4 text-cyan-400" />
                       <span>{selectedSupplier.contact}</span>
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-white/40 text-sm mb-2">联系电话</p>
-                    <div className="flex items-center gap-2 text-white">
-                      <Phone className="w-4 h-4 text-cyan-400" />
-                      <span>{selectedSupplier.phone}</span>
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-white/40 text-sm mb-2">邮箱</p>
-                    <div className="flex items-center gap-2 text-white">
-                      <Mail className="w-4 h-4 text-cyan-400" />
-                      <span>{selectedSupplier.email}</span>
-                    </div>
-                  </div>
-                  <div>
-                    <p className="text-white/40 text-sm mb-2">合作金额</p>
-                    <div className="flex items-center gap-2 text-white">
-                      <FileText className="w-4 h-4 text-cyan-400" />
-                      <span>¥{selectedSupplier.totalAmount}万</span>
                     </div>
                   </div>
                 </div>
@@ -416,6 +361,24 @@ export default function Suppliers() {
                     type="text" 
                     className="w-full mt-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500/50"
                     placeholder="输入联系电话"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm text-white/60">邮箱</label>
+                  <input 
+                    type="email" 
+                    className="w-full mt-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500/50"
+                    placeholder="输入邮箱地址"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm text-white/60">信用评分 (0-100)</label>
+                  <input 
+                    type="number" 
+                    min="0" 
+                    max="100"
+                    className="w-full mt-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500/50"
+                    placeholder="80"
                   />
                 </div>
                 <Button 

@@ -4,12 +4,18 @@ import Sidebar from './Sidebar';
 import Header from './Header';
 import Overview from './Overview';
 import Projects from './Projects';
+import FilesPage from './FilesPage';
+import CodePage from './CodePage';
 import Contracts from './Contracts';
 import CostAnalysis from './CostAnalysis';
 import Suppliers from './Suppliers';
 import AIAssistant from './AIAssistant';
+import CostEstimates from './CostEstimates';
+import ContractCost from './ContractCost';
+import ProcessCost from './ProcessCost';
+import FinalSettlement from './FinalSettlement';
 
-type TabType = 'overview' | 'projects' | 'contracts' | 'cost-analysis' | 'suppliers' | 'ai-assistant';
+type TabType = 'overview' | 'projects' | 'files' | 'code' | 'contracts' | 'cost-analysis' | 'suppliers' | 'ai-assistant' | 'cost-estimates' | 'contract-cost' | 'process-cost' | 'settlement';
 
 interface DashboardProps {
   onBack: () => void;
@@ -25,6 +31,10 @@ export default function Dashboard({ onBack }: DashboardProps) {
         return <Overview />;
       case 'projects':
         return <Projects />;
+      case 'files':
+        return <FilesPage />;
+      case 'code':
+        return <CodePage />;
       case 'contracts':
         return <Contracts />;
       case 'cost-analysis':
@@ -33,6 +43,14 @@ export default function Dashboard({ onBack }: DashboardProps) {
         return <Suppliers />;
       case 'ai-assistant':
         return <AIAssistant />;
+      case 'cost-estimates':
+        return <CostEstimates />;
+      case 'contract-cost':
+        return <ContractCost />;
+      case 'process-cost':
+        return <ProcessCost />;
+      case 'settlement':
+        return <FinalSettlement />;
       default:
         return <Overview />;
     }

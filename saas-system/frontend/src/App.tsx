@@ -8,7 +8,12 @@ import { OverviewPage } from './pages/dashboard/OverviewPage';
 import { ProjectsPage } from './pages/dashboard/ProjectsPage';
 import { ContractsPage } from './pages/dashboard/ContractsPage';
 import { AIAssistantPage } from './pages/dashboard/AIAssistantPage';
-import { SubscriptionPage } from './pages/dashboard/SubscriptionPage';
+import SubscriptionPage from './pages/dashboard/SubscriptionPage';
+import { CostManagementPage } from './pages/dashboard/CostManagementPage';
+import { CostEstimatePage } from './pages/dashboard/CostEstimatePage';
+import { ContractPricePage } from './pages/dashboard/ContractPricePage';
+import { ProcessControlPage } from './pages/dashboard/ProcessControlPage';
+import { FinalSettlementPage } from './pages/dashboard/FinalSettlementPage';
 
 // 受保护路由组件
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -51,6 +56,13 @@ function App() {
         <Route path="contracts" element={<ContractsPage />} />
         <Route path="ai-assistant" element={<AIAssistantPage />} />
         <Route path="subscription" element={<SubscriptionPage />} />
+        
+        {/* 造价成本管理模块 */}
+        <Route path="cost" element={<CostManagementPage />} />
+        <Route path="cost/estimate" element={<CostEstimatePage />} />
+        <Route path="cost/contract" element={<ContractPricePage />} />
+        <Route path="cost/process" element={<ProcessControlPage />} />
+        <Route path="cost/settlement" element={<FinalSettlementPage />} />
       </Route>
       
       {/* 404 */}

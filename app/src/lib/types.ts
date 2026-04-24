@@ -1,0 +1,264 @@
+// 造价项目台账类型
+export interface CostProject {
+  id: string;
+  name: string;           // 项目名称
+  area: number;           // 建筑面积（㎡）
+  budgetValue: number;    // 送审金额（万元）
+  finalValue: number;     // 审定金额（万元）
+  reduction: number;      // 核减额（万元）= budgetValue - finalValue
+  reductionRate: number;  // 核减率（%）= (reduction / budgetValue) * 100
+  status: 'pending' | 'reviewing' | 'completed' | 'archived';
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ========== 造价四大模块类型定义 ==========
+
+// 模块一：前期成本测算管理
+export interface CostEstimate {
+  id: string;
+  projectId: string;           // 关联项目
+  fileName: string;            // 测算文件名称
+  filePath?: string;           // 文件路径
+  totalEstimate: number;       // 测算总价（万元）
+  areaIndex: number;           // 单方造价（元/㎡）
+  profitMargin: number;        // 毛利率（%）
+  estimatedBy: string;         // 测算人
+  estimatedAt: string;         // 测算时间
+  notes?: string;              // 备注
+  createdAt: string;
+}
+
+// 模块二：合同造价与价款管理
+export interface ContractCost {
+  id: string;
+  projectId: string;           // 关联项目
+  contractId: string;          // 关联合同ID
+  totalCost: number;           // 合同总造价（万元）
+  pricingType: 'fixed' | 'adjustable';  // 价款形式：固定价/可调价
+  paymentNodes: PaymentNode[]; // 付款节点配置
+  progressPaymentRatio: number; // 进度款支付比例（%）
+  signedAt?: string;           // 签署时间
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaymentNode {
+  id: string;
+  contractCostId: string;      // 关联合同造价ID
+  nodeName: string;            // 节点名称（如：预付款、进度款、结算款）
+  triggerCondition: string;    // 触发条件
+  paymentRatio: number;        // 支付比例（%）
+  dueDate?: string;            // 应支付日期
+  paid: boolean;               // 是否已支付
+  paidAt?: string;             // 实际支付时间
+}
+
+// 模块三：过程造价与成本管控
+export interface MonthlyProgress {
+  id: string;
+  projectId: string;
+  month: string;               // 月份 (YYYY-MM)
+  reportedValue: number;       // 月度申报产值（万元）
+  confirmedValue: number;      // 工程量确认值（万元）
+  paymentApplication: number;  // 进度款申请（万元）
+  receivableAmount: number;    // 应收款金额（万元）
+  createdAt: string;
+}
+
+export interface DesignChange {
+  id: string;
+  projectId: string;
+  changeNo: string;            // 变更编号
+  description: string;         // 变更描述
+  changeType: 'design' | 'visa' | 'other'; // 设计变更/现场签证/其他
+  unitPrice: number;           // 单价（元）
+  quantity: number;            // 数量
+  totalAmount: number;         // 合计金额（万元）
+  costImpact: number;          // 费用增减（万元）
+  confirmedAt?: string;        // 单价确认时间
+  attachments?: string[];      // 附件
+  approved: boolean;           // 是否批准
+  approvedAt?: string;         // 批准时间
+  createdAt: string;
+}
+
+export interface ChangeLedger {
+  id: string;
+  projectId: string;
+  changeId: string;            // 关联变更记录
+  cumulativeAmount: number;    // 累计金额（万元）
+  adjustmentReason: string;    // 调价原因
+  adjustedBy: string;          // 调整人
+  adjustedAt: string;          // 调整时间
+}
+
+// 过程造价与成本管控（针对单个合同）
+export interface ProcessCost {
+  id: string;
+  projectId: string;
+  contractId: string;          // 关联合同
+  contractTotalCost: number;   // 合同总造价（万元）
+  actualCost: number;          // 已发生成本（万元）
+  changeOrders: ChangeOrder[]; // 设计变更与签证
+  progressPayments: ProgressPayment[]; // 进度款支付记录
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChangeOrder {
+  id: string;
+  processCostId: string;       // 关联过程成本记录
+  description: string;         // 变更描述
+  amount: number;              // 变更金额（万元）
+  changeType: 'design' | 'visa' | 'other';
+  requestedAt?: string;        // 提出日期
+  approved: boolean;           // 是否批准
+  approvedAt?: string;         // 批准日期
+  createdAt: string;
+}
+
+export interface ProgressPayment {
+  id: string;
+  processCostId: string;       // 关联过程成本记录
+  amount: number;              // 付款金额（万元）
+  paymentPeriod: string;       // 付款期间
+  dueDate?: string;            // 应付款日期
+  paid: boolean;               // 是否已支付
+  paidAt?: string;             // 实际支付日期
+  createdAt: string;
+}
+
+// 模块四：竣工结算与闭环管理
+export interface Settlement {
+  id: string;
+  projectId: string;
+  projectName: string;
+  status: 'pending' | 'in_progress' | 'auditing' | 'finalized'; // 待结算/结算中/审计中/已定案
+  completionDate?: string;     // 竣工验收日期
+  settlementStartDate?: string; // 结算开始日期
+  settlementEndDate?: string;  // 结算完成日期
+  auditStartDate?: string;     // 审计开始日期
+  auditEndDate?: string;       // 审计完成日期
+  finalAmount: number;         // 最终造价（万元）
+  adjustmentAmount: number;    // 调整金额（万元）
+  documents: SettlementDocument[]; // 结算资料
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SettlementDocument {
+  id: string;
+  settlementId: string;        // 关联结算ID
+  name: string;                // 资料名称
+  type: 'pdf' | 'excel' | 'image' | 'other';
+  filePath?: string;
+  uploadedAt: string;
+}
+
+// 今日待办类型
+export interface TodoItem {
+  id: string;
+  title: string;
+  description?: string;
+  projectId?: string;     // 关联项目
+  dueDate: string;        // 到期日期
+  priority: 'low' | 'medium' | 'high';
+  completed: boolean;
+  createdAt: string;
+  autoGenerated: boolean; // 是否自动生成
+}
+
+// 文件归档类型
+export interface FileRecord {
+  id: string;
+  name: string;           // 文件名（不含路径）
+  path: string;           // 本地完整路径
+  directory: string;      // 所在目录
+  type: 'code' | 'excel' | 'pdf' | 'doc' | 'image' | 'other';
+  size: number;           // 字节
+  projectId?: string;     // 关联项目
+  synced: boolean;        // 云端同步状态
+  localModified: string;  // 本地修改时间
+  cloudModified?: string; // 云端修改时间
+  createdAt: string;
+}
+
+// 代码片段类型
+export interface CodeSnippet {
+  id: string;
+  title: string;
+  description?: string;
+  code: string;
+  language: string;       // typescript, python, sql, etc.
+  tags: string[];         // 标签数组
+  projectId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// 合同类型（简化版）
+export interface Contract {
+  id: string;
+  name: string;
+  code: string;
+  projectId?: string;
+  amount: number;         // 合同金额（万元）
+  type: '施工' | '采购' | '劳务' | '设计' | '监理' | '其他';
+  status: 'draft' | 'pending' | 'approved' | 'rejected';
+  riskScore?: number;     // AI风险评分 0-100
+  signedDate?: string;
+  createdAt: string;
+}
+
+// 供应商类型（简化版）
+export interface Supplier {
+  id: string;
+  name: string;
+  category: string;
+  creditScore: number;    // 信用评分 0-100
+  contact: string;
+  phone: string;
+  email: string;
+}
+
+// 统计数据（Overview用）
+export interface DashboardStats {
+  totalProjects: number;
+  totalBudget: number;    // 总送审金额（万元）
+  totalFinal: number;     // 总审定金额（万元）
+  totalReduction: number; // 总核减额（万元）
+  avgReductionRate: number; // 平均核减率（%）
+  pendingTodos: number;   // 待办数量
+  projectStatusBreakdown: {
+    pending: number;
+    reviewing: number;
+    completed: number;
+    archived: number;
+  };
+}
+
+// 月度趋势数据
+export interface MonthlyTrend {
+  month: string;
+  budget: number;
+  final: number;
+  reduction: number;
+}
+
+// 成本构成数据
+export interface CostBreakdown {
+  name: string;
+  value: number;          // 百分比
+  color: string;
+}
+
+// AI对话消息
+export interface ChatMessage {
+  id: number;
+  type: 'user' | 'ai';
+  content: string;
+  timestamp: Date;
+  actions?: { label: string; action: string }[];
+}

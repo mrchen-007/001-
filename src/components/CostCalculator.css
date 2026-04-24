@@ -1,0 +1,14 @@
+.cost-calculator {
+  margin-top: 20px;
+}
+
+.rate-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.rate-controls label {
+  font-weight: 500;
+}
